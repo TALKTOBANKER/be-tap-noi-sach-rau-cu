@@ -2070,10 +2070,11 @@
       SHADOW_VIEW = 19, PUZZLE_VIEW = 20, COUNT_VIEW = 21, BASKET_VIEW = 22,
       END_VIEW = 23, VIEW_COUNT = 24;
   var colorVeggie = 0; /* which friend the coloring page shows */
-  /* freemium: Carrot, Tomato, Corn and the quiz are free; the other
-     11 friends and 5 games unlock for 39,000đ through the app bridge */
-  var FREE_IDS = { carrot:1, tomato:1, corn:1 };
-  /* Freemium is live: free tier is Carrot, Tomato, Corn + the quiz.
+  /* freemium: the first 3 book pages (Carrot, Tomato, Broccoli) and
+     the quiz are free; the other 11 friends and 5 games unlock for
+     39,000đ through the app bridge */
+  var FREE_IDS = { carrot:1, tomato:1, broccoli:1 };
+  /* Freemium is live: free tier is Carrot, Tomato, Broccoli + the quiz.
      The other 11 friends, 5 games and their coloring unlock with the
      one-time 39,000đ purchase (product sach_rau_cu_full_39k). */
   var TEST_UNLOCK = false;
@@ -3556,7 +3557,7 @@
     right.appendChild(el("div","hint-line",
       dualInline("Các bạn này đang chờ bé đấy!", "These friends are waiting for you!")));
     var cast = el("div","lock-cast");
-    [veggieById("broccoli"), veggieById("pumpkin"),
+    [veggieById("corn"), veggieById("pumpkin"),
      veggieById("pepper"), veggieById("mushroom")].forEach(function(v, i){
       var cell = el("div","lock-cast-cell");
       var img = el("img","bounce d" + ((i % 4) + 1)); img.src = v.img; img.alt = veggieAlt(v); img.draggable = false;

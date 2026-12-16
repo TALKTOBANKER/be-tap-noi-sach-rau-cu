@@ -28,7 +28,7 @@ Hãy đóng gói source web đính kèm (index.html + thư mục assets) thành 
 - Khai báo trên Play: đối tượng trẻ em (Made for Kids / Families), nội dung giáo dục.
 
 4. KIỂM TRA TRƯỚC KHI BÀN GIAO
-- Mở app: bìa sách hiện, chọn tiếng Việt/Anh, mở được 3 bạn rau miễn phí (Cà Rốt, Cà Chua, Bắp Ngô) và trò Đố Bé Biết.
+- Mở app: bìa sách hiện, chọn tiếng Việt/Anh, mở được 3 trang đầu miễn phí (Cà Rốt, Cà Chua, Bông Cải Xanh) và trò Đố Bé Biết.
 - Chạm bạn rau có ổ khóa → hiện trang mở khóa 39.000đ → bấm "Mua Ngay" → mở được luồng thanh toán Google Play.
 - Mua thử bằng tài khoản license tester → mua xong mở hết 14 bạn rau + 6 trò chơi; xóa app cài lại → vẫn mở khóa.
 - Âm thanh (giọng đọc, nhạc) phát được; xoay ngang dọc không vỡ giao diện; các nút chạm được bằng ngón tay trên màn hình điện thoại.

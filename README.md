@@ -9,5 +9,5 @@ Source web: `index.html` + thư mục `assets/` (chạy offline). Đóng gói b�
 - Sản phẩm mua trong app: `sach_rau_cu_full_39k` (non-consumable, 39.000đ, mua một lần)
 - Cầu nối JS: `AndroidBilling.purchase(productId)`, `AndroidBilling.restorePurchases()`
 - Callback: `window.onPurchaseSuccess()`, `window.onPurchaseFailed()`
-- Miễn phí: Cà Rốt, Cà Chua, Bắp Ngô + trò Đố Bé Biết. Mua gói mở hết 14 bạn + 6 trò + tô màu.
+- Miễn phí: 3 trang đầu Cà Rốt, Cà Chua, Bông Cải Xanh + trò Đố Bé Biết. Mua gói mở hết 14 bạn + 6 trò + tô màu.
 - Icon: `app-icon-v2-512.png`
