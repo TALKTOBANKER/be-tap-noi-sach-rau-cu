@@ -2797,6 +2797,12 @@
     } else {
       shadowWrap = el("div","shadow-wrap");
       left.appendChild(shadowWrap);
+      hearBtn = pillButton(speakerSvg, "Nghe lại", "Hear it again", function(){
+        interacted = true;
+        playClip("shadow", "Bóng này là của bạn nào?", "Whose shadow is this?", hearBtn);
+      });
+      hearBtn.style.marginTop = "16px";
+      left.appendChild(hearBtn);
     }
     var praise = el("div","praise","");
     praise.setAttribute("aria-live","polite");
@@ -2840,6 +2846,11 @@
       gameState.shadowWrap.innerHTML = "";
       var img = el("img"); img.src = v.img; img.alt = ""; img.draggable = false;
       gameState.shadowWrap.appendChild(img);
+      var view = current;
+      setTimeout(function(){
+        if(current === view && gameState && !gameState.done)
+          playClip("shadow", "Bóng này là của bạn nào?", "Whose shadow is this?", gameState.hearBtn);
+      }, 350);
     }
   }
   function answerGame(id, btn){
@@ -2891,6 +2902,25 @@
      clear — never washed out, never solid black. Interiors stay
      transparent white for the child's colors underneath. */
   function drawColoringOutline(canvas, src){
+    /* Pre-generated outline assets work everywhere, including the
+       Android app (file://), where canvas pixel reads are blocked.
+       Fall back to deriving the outline at runtime if an asset is
+       missing (web preview). */
+    var outlineSrc = src.replace(/([^\/]+)\.png$/, "outline-$1.png");
+    var oimg = new Image();
+    oimg.onload = function(){
+      var ctx = canvas.getContext("2d");
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      var scale = Math.min(canvas.width / oimg.naturalWidth,
+                           canvas.height / oimg.naturalHeight) * 0.96;
+      var dw = oimg.naturalWidth * scale, dh = oimg.naturalHeight * scale;
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(oimg, (canvas.width - dw)/2, (canvas.height - dh)/2, dw, dh);
+    };
+    oimg.onerror = function(){ deriveColoringOutline(canvas, src); };
+    oimg.src = outlineSrc;
+  }
+  function deriveColoringOutline(canvas, src){
     var img = new Image();
     img.onload = function(){
       var W = 500, H = Math.max(2, Math.round(img.naturalHeight * W / img.naturalWidth));
@@ -3091,6 +3121,13 @@
     var preview = el("img","puzzle-preview");
     preview.alt = "";
     left.appendChild(preview);
+    var hearBtn = pillButton(speakerSvg, "Nghe lại", "Hear it again", function(){
+      interacted = true;
+      playClip("puzzle", "Ghép hình bạn này nhé! Chạm hai mảnh để đổi chỗ nhé!",
+        "Let's build this friend! Tap two pieces to swap them!", hearBtn);
+    });
+    hearBtn.style.marginTop = "16px";
+    left.appendChild(hearBtn);
     var praise = el("div","praise","");
     praise.setAttribute("aria-live","polite");
     left.appendChild(praise);
@@ -3130,6 +3167,12 @@
       do { state.order = shuffled([0,1,2,3,4,5]); }
       while(state.order.every(function(x,i){ return x === i; }));
       draw();
+      var view = current;
+      setTimeout(function(){
+        if(current === view && !state.done)
+          playClip("puzzle", "Ghép hình bạn này nhé! Chạm hai mảnh để đổi chỗ nhé!",
+            "Let's build this friend! Tap two pieces to swap them!", hearBtn);
+      }, 350);
     }
     function tapPiece(pos){
       interacted = true;
