@@ -1,0 +1,44 @@
+PROMPT CHUẨN GỬI AISTUDIO — APP "BÉ TẬP NÓI: SÁCH RAU CỦ"
+(Copy toàn bộ phần dưới đây, dán vào aistudio kèm file zip source)
+
+============================================================
+Hãy đóng gói source web đính kèm (index.html + thư mục assets) thành app Android hoàn chỉnh để đăng Google Play. Yêu cầu cụ thể:
+
+1. BỌC WEBVIEW
+- Load index.html từ assets của app (offline 100%, không cần mạng).
+- Giữ nguyên toàn bộ file và đường dẫn trong assets, KHÔNG sửa nội dung/logic của index.html.
+- App chạy ngang màn hình (landscape), fullscreen, ẩn thanh trạng thái.
+- Bật JavaScript, DOM storage (localStorage), cho phép phát audio tự động sau tương tác chạm.
+- Nút Back của Android: quay lại trang trước trong sách; ở trang bìa thì thoát app.
+- Dùng icon app-icon-v2-512.png làm icon app. Tên app: "Bé Tập Nói: Sách Rau Củ".
+
+2. GOOGLE PLAY BILLING (BẮT BUỘC — phần quan trọng nhất)
+- Thêm thư viện Play Billing mới nhất, quyền com.android.vending.BILLING.
+- Sản phẩm mua trong app: mã `sach_rau_cu_full_39k`, loại non-consumable (mua một lần, dùng trọn đời), giá 39.000đ. Sản phẩm này tôi sẽ tự tạo trên Play Console.
+- Tạo cầu nối JavaScript tên `AndroidBilling` với 2 hàm để trang web gọi:
+  * AndroidBilling.purchase(productId) — mở luồng thanh toán Google Play cho sản phẩm đó.
+  * AndroidBilling.restorePurchases() — kiểm tra các giao dịch đã mua.
+- Khi mua thành công hoặc khôi phục thấy đã sở hữu sản phẩm: gọi window.onPurchaseSuccess() trong WebView (trang web sẽ tự mở khóa toàn bộ sách).
+- Khi mua thất bại/hủy: gọi window.onPurchaseFailed().
+- Khi app khởi động: tự kiểm tra giao dịch đã sở hữu; nếu đã mua sach_rau_cu_full_39k thì gọi window.onPurchaseSuccess() ngay (cài lại app vẫn mở khóa).
+- Xác nhận (acknowledge) mọi giao dịch thành công. KHÔNG tự mở khóa khi chưa có giao dịch thật. KHÔNG chế độ test/sandbox mở khóa giả trong bản release.
+
+3. QUY ĐỊNH APP TRẺ EM
+- App dành cho trẻ em 3–6 tuổi: không quảng cáo, không thu thập dữ liệu cá nhân, không link ra ngoài, không chat.
+- Khai báo trên Play: đối tượng trẻ em (Made for Kids / Families), nội dung giáo dục.
+
+4. KIỂM TRA TRƯỚC KHI BÀN GIAO
+- Mở app: bìa sách hiện, chọn tiếng Việt/Anh, mở được 3 bạn rau miễn phí (Cà Rốt, Cà Chua, Bắp Ngô) và trò Đố Bé Biết.
+- Chạm bạn rau có ổ khóa → hiện trang mở khóa 39.000đ → bấm "Mua Ngay" → mở được luồng thanh toán Google Play.
+- Mua thử bằng tài khoản license tester → mua xong mở hết 14 bạn rau + 6 trò chơi; xóa app cài lại → vẫn mở khóa.
+- Âm thanh (giọng đọc, nhạc) phát được; xoay ngang dọc không vỡ giao diện; các nút chạm được bằng ngón tay trên màn hình điện thoại.
+
+Bàn giao: file AAB ký release + hướng dẫn ngắn các bước tôi cần làm trên Play Console (tạo sản phẩm sach_rau_cu_full_39k giá 39.000đ, khai báo trẻ em, chính sách quyền riêng tư).
+============================================================
+
+PHẦN CHỊ TỰ LÀM TRÊN PLAY CONSOLE (sau khi aistudio trả file AAB):
+1. Tạo app mới, tải AAB lên bản thử nghiệm nội bộ trước.
+2. Kiếm tiền → Sản phẩm → Sản phẩm trong ứng dụng → Tạo sản phẩm: mã sach_rau_cu_full_39k, tên "Mở khóa trọn cuốn sách", giá 39.000đ, kích hoạt.
+3. Khai báo: đối tượng trẻ em 3–6 tuổi, không quảng cáo, an toàn dữ liệu (không thu thập dữ liệu), xếp loại nội dung.
+4. Thêm tài khoản license tester để test mua 39.000đ (không trừ tiền thật).
+5. Test: mua → mở khóa hết; cài lại → tự mở khóa. Đạt rồi mới gửi xét duyệt.
