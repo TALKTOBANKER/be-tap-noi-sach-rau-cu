@@ -1186,6 +1186,48 @@
   .cover-page .lang-btn.on{background:linear-gradient(180deg,#ffe066,#ffc61a);color:#4a3505;border-color:#fff3d6;box-shadow:0 5px 0 #c78f00,0 12px 24px rgba(120,85,40,.35)}
   .cover-page .big-btn{margin:0;padding:8px 42px;font-size:25px;min-height:58px}
   .flip-face.cover-leaf-face{background:url("assets/bia-sach.jpg") center/cover no-repeat #fdf6e0}
+
+  /* ===== mobile safe-area layout =====
+     --inset-* are stage-coordinate safe insets (device safe area + 10px),
+     set by fitBook() in JS, which also maps them through the portrait
+     rotation. Every floating control sits inside them, and the book
+     canvas is fitted inside what remains, so nothing hides under a
+     status bar, gesture bar, notch, or rounded corner — including in a
+     fullscreen Android WebView. */
+  :root{--inset-t:10px;--inset-r:10px;--inset-b:10px;--inset-l:10px}
+  .lang-toggle{top:var(--inset-t);right:var(--inset-r);z-index:90}
+  .picker-bar{
+    bottom:0;z-index:70;max-width:calc(100% - var(--inset-l) - var(--inset-r));
+    padding-bottom:calc(7px + var(--inset-b));
+  }
+  .page-indicator{bottom:calc(74px + var(--inset-b))}
+  /* big prev/next (back) arrows: 80 canvas px stays >=44 device px at
+     phone scales, above every page/canvas layer */
+  .edge-arrow{width:80px;height:80px;z-index:90}
+  .edge-arrow svg{width:36px;height:36px}
+  .edge-arrow.prev{left:2px}
+  .edge-arrow.next{right:2px}
+  /* coloring page: compact enough that palette, Done/Clear and the
+     Back pill all fit inside the page instead of overflowing its edge */
+  .page.coloring-left .palette{grid-template-columns:repeat(3,58px);gap:10px;margin-top:12px}
+  .page.coloring-left .swatch{width:58px;height:58px}
+  .page.coloring-left .praise{min-height:42px;margin-top:2px}
+  .color-actions{flex-wrap:nowrap;gap:10px;width:100%}
+  .color-actions .pill-btn{
+    flex:1;justify-content:center;white-space:nowrap;
+    min-height:76px;padding:10px 12px;font-size:16.5px;
+  }
+  .color-actions .pill-btn svg{width:19px;height:19px}
+  @media (orientation:landscape) and (max-height:520px),
+         (orientation:portrait) and (max-width:520px){
+    /* picker side rail: fully inside the safe area on every side */
+    .picker-bar{
+      left:var(--inset-l);bottom:auto;max-width:none;
+      max-height:calc(100% - var(--inset-t) - var(--inset-b));
+      grid-template-columns:repeat(2,34px);gap:3px;padding:6px;
+    }
+    .lang-toggle{top:var(--inset-t);right:var(--inset-r)}
+  }
 </style>
 </head>
 <body data-lang="vi">
@@ -2074,9 +2116,10 @@
      the quiz are free; the other 11 friends and 5 games unlock for
      39,000đ through the app bridge */
   var FREE_IDS = { carrot:1, tomato:1, broccoli:1 };
-  /* Freemium is live: free tier is Carrot, Tomato, Broccoli + the quiz.
-     The other 11 friends, 5 games and their coloring unlock with the
-     one-time 39,000đ purchase (product sach_rau_cu_full_39k). */
+  /* RELEASE BUILD: freemium lock is on. Free tier is Carrot, Tomato,
+     Broccoli + the quiz; the rest unlocks with the one-time 39,000đ
+     purchase (product sach_rau_cu_full_39k). Set TEST_UNLOCK to true
+     only for a full-book check build. */
   var TEST_UNLOCK = false;
   var unlocked = TEST_UNLOCK;
   try{ unlocked = unlocked || (!!window.localStorage && localStorage.getItem("sach_rau_cu_full_39k") === "1"); }catch(e){}
@@ -2496,6 +2539,18 @@
     if(topic.key === "inside"){
       setupMagnifier(illus, svgHtml);
     }
+    if(topic.key === "grow" && interacted){
+      /* read the watering hint aloud once per veggie view, while the
+         seed has not grown yet; never replay after first watering */
+      var hintTopic = currentTopic;
+      setTimeout(function(){
+        if(interacted && !wateredOnce && !grown &&
+           current === veggieIdx + 1 && currentTopic === hintTopic)
+          playClip("water-hint",
+            "Chạm vào giọt nước để tưới cho bạn lớn lên nhé!",
+            "Tap the water drop to help your friend grow!");
+      }, 400);
+    }
     return [left, right];
   }
 
@@ -2628,7 +2683,10 @@
     left.appendChild(question);
     var qBtn = pillButton(speakerSvg, "Nghe lại", "Hear it again", function(){
       interacted = true;
-      if(!quizDone) playClip("guess", "Đố bé biết nhé! Bạn nào đây?", "Quiz time! Who is it?", qBtn);
+      if(!quizDone && quizRun[quizIdx]){
+        var item = quizRun[quizIdx];
+        playClip("clue-" + item.answer, item.qVi, item.qEn, qBtn);
+      }
     });
     qBtn.style.marginTop = "14px";
     left.appendChild(qBtn);
@@ -2661,6 +2719,24 @@
     quizEls.gridHost.appendChild(og.grid);
     quizEls.optBtns = og.btns;
     quizLocked = false;
+    /* every question is read aloud — the child cannot read yet.
+       First question: "guess" intro, then the clue; later ones:
+       the clue only. */
+    if(interacted){
+      var idxAtShow = quizIdx;
+      setTimeout(function(){
+        if(current !== QUIZ_VIEW || quizDone || quizIdx !== idxAtShow || !quizEls) return;
+        if(idxAtShow === 0){
+          playClip("guess", "Đố bé biết nhé! Bạn nào đây?", "Quiz time! Who is it?",
+            quizEls.qBtn, function(){
+              if(current === QUIZ_VIEW && !quizDone && quizIdx === idxAtShow && quizEls)
+                playClip("clue-" + item.answer, item.qVi, item.qEn, quizEls.qBtn);
+            });
+        } else {
+          playClip("clue-" + item.answer, item.qVi, item.qEn, quizEls.qBtn);
+        }
+      }, 350);
+    }
   }
   function answerQuiz(id, btn){
     interacted = true;
@@ -2763,6 +2839,13 @@
       "Kéo đúng bạn rau vào giỏ nhé", "Drag the right veggie into the basket",
       BASKET_VIEW, false));
     right.appendChild(menu);
+    if(interacted){
+      setTimeout(function(){
+        if(current === GAMES_VIEW)
+          playClip("games-intro", "Bé chọn một trò chơi để giành sao nhé!",
+                   "Pick a game and earn some stars!");
+      }, 350);
+    }
     return [left, right];
   }
 
@@ -2832,7 +2915,13 @@
   function gameTarget(){ return gameState ? gameState.targets[gameState.idx] : null; }
   function speakGameTarget(btn){
     var v = gameTarget();
-    if(v && gameState && !gameState.done) playVoice(v, "greet", btn);
+    if(!v || !gameState || gameState.done) return;
+    /* ask the question aloud first, then the friend says hello */
+    playClip("listen", "Bạn nào vừa chào bé?", "Who just said hello?", btn,
+      function(){
+        if(gameState && !gameState.done && gameTarget() === v)
+          playVoice(v, "greet", btn);
+      });
   }
   function showGameRound(){
     if(!gameState) return;
@@ -2982,7 +3071,7 @@
   var PALETTE = ["#e23b3b","#f5821f","#ffd93d","#58b04a","#2a9fd8","#7c4dbd","#ff8fab","#a9713f"];
   function renderColoring(){
     var v = VEGGIES[colorVeggie];
-    var left = el("section","page left");
+    var left = el("section","page left coloring-left");
     left.appendChild(seriesLabel());
     var title = el("h2","quiz-title", P("Tô Màu", "Coloring"));
     title.style.color = "#c2437e";
@@ -2990,6 +3079,23 @@
     left.appendChild(el("p","subtitle",
       dualBlock("Tô màu cho bạn " + v.nameVi + " nhé!",
                 "Color " + v.nameEn + " with your finger!")));
+    var colorHearBtn = pillButton(speakerSvg, "Nghe lại", "Hear it again", function(){
+      interacted = true;
+      playClip("color-" + v.id, "Tô màu cho bạn " + v.nameVi + " nhé!",
+               "Color " + v.nameEn + " with your finger!", colorHearBtn);
+    });
+    colorHearBtn.style.marginTop = "10px";
+    left.appendChild(colorHearBtn);
+    if(interacted){
+      /* read the coloring instruction aloud when the page opens and
+         again whenever the child switches to another friend */
+      var colorAtShow = colorVeggie;
+      setTimeout(function(){
+        if(current === COLOR_VIEW && colorVeggie === colorAtShow)
+          playClip("color-" + v.id, "Tô màu cho bạn " + v.nameVi + " nhé!",
+                   "Color " + v.nameEn + " with your finger!", colorHearBtn);
+      }, 350);
+    }
 
     var palette = el("div","palette");
     palette.setAttribute("role","group");
@@ -3852,13 +3958,7 @@
         if(current === LISTEN_VIEW && gameState) speakGameTarget(gameState.hearBtn);
       }, 500);
     }
-    if(current === QUIZ_VIEW && interacted){
-      setTimeout(function(){
-        if(current === QUIZ_VIEW && !quizDone)
-          playClip("guess", "Đố bé biết nhé! Bạn nào đây?", "Quiz time! Who is it?",
-                   quizEls && quizEls.qBtn);
-      }, 450);
-    }
+    /* quiz intro + clue are read by showQuestion itself */
     if(current === COUNT_VIEW && interacted && !isLockedView(current)){
       setTimeout(function(){
         if(current === COUNT_VIEW && countGame) countGame.speakQuestion();
@@ -3875,7 +3975,7 @@
     if(current === END_VIEW && interacted){
       confettiRain();
       setTimeout(function(){
-        if(current === END_VIEW) playClip("praise", "Bé đã gặp mười bốn bạn rau củ rồi!", "You met all fourteen veggie friends!");
+        if(current === END_VIEW) playClip("end", "Cả mười bốn bạn rau củ đều rất vui được gặp bé!", "All fourteen veggie friends are so happy to meet you!");
       }, 400);
     }
   }
@@ -3949,14 +4049,31 @@
      Either way the canvas is scaled to the available area and centered
      in stage coordinates, refit on every viewport change. */
   var bookWrap = document.getElementById("bookWrap");
+  var stageEl = document.getElementById("stage");
+  var pickerEl = document.getElementById("pickerBar");
   var CANVAS_W = 1120, CANVAS_H = 600;
   var lastViewportW = 0, lastViewportH = 0;
+
+  /* probe element so JS can read the device safe-area insets */
+  var safeProbe = document.createElement("div");
+  safeProbe.setAttribute("aria-hidden", "true");
+  safeProbe.style.cssText = "position:fixed;left:0;top:0;width:0;height:0;" +
+    "visibility:hidden;pointer-events:none;" +
+    "padding-top:env(safe-area-inset-top,0px);" +
+    "padding-right:env(safe-area-inset-right,0px);" +
+    "padding-bottom:env(safe-area-inset-bottom,0px);" +
+    "padding-left:env(safe-area-inset-left,0px);";
+  document.body.appendChild(safeProbe);
 
   function viewportSize(){
     var vv = window.visualViewport;
     var w = vv && vv.width ? vv.width : window.innerWidth;
     var h = vv && vv.height ? vv.height : window.innerHeight;
-    return { w: Math.round(w), h: Math.round(h) };
+    return {
+      w: Math.round(w), h: Math.round(h),
+      x: vv ? Math.round(vv.offsetLeft || 0) : 0,
+      y: vv ? Math.round(vv.offsetTop || 0) : 0
+    };
   }
 
   function fitBook(){
@@ -3965,19 +4082,52 @@
     if(!vw || !vh) return;
     lastViewportW = vw; lastViewportH = vh;
 
-    /* effective landscape dimensions of the (possibly rotated) stage */
-    var portrait = vw < vh;
-    var LW = portrait ? vh : vw;
+    /* match the CSS rotation: portrait stage is turned -90deg */
+    var portrait = window.matchMedia("(orientation: portrait)").matches;
+    var LW = portrait ? vh : vw;   /* effective landscape stage size */
     var LH = portrait ? vw : vh;
     var shortH = LH <= 520; /* picker is a side rail, book gets full height */
 
-    var availX = 6, availY = 6;
-    var availW = LW - 12, availH = LH - 12;
+    /* Size and center the stage on the *visible* viewport (not 100dvh,
+       which can extend under host/system bars and clip the controls),
+       so the rotated stage never spills past the screen edges. */
+    stageEl.style.width = LW + "px";
+    stageEl.style.height = LH + "px";
+    stageEl.style.left = (size.x + vw / 2) + "px";
+    stageEl.style.top = (size.y + vh / 2) + "px";
+
+    /* Device safe areas + a 10px minimum margin, mapped into stage
+       coordinates. Rotated -90deg in portrait, the stage's top edge
+       faces the device's left, its right edge the device's top, its
+       bottom the device's right, and its left (picker rail) the
+       device's bottom — so the rail clears the gesture bar. */
+    var cs = window.getComputedStyle(safeProbe);
+    var phys = {
+      t: (parseFloat(cs.paddingTop) || 0) + 10,
+      r: (parseFloat(cs.paddingRight) || 0) + 10,
+      b: (parseFloat(cs.paddingBottom) || 0) + 10,
+      l: (parseFloat(cs.paddingLeft) || 0) + 10
+    };
+    var ins = portrait
+      ? { t: phys.l, r: phys.t, b: phys.r, l: phys.b }
+      : phys;
+    stageEl.style.setProperty("--inset-t", ins.t + "px");
+    stageEl.style.setProperty("--inset-r", ins.r + "px");
+    stageEl.style.setProperty("--inset-b", ins.b + "px");
+    stageEl.style.setProperty("--inset-l", ins.l + "px");
+
+    /* Fit the book canvas inside the safe area, clear of the picker
+       rail/bar and with a strip on the right so the VI/EN toggle
+       never covers the side tabs or the next-page arrow. */
+    var availX, availY = ins.t, availW, availH;
     if(shortH){
-      availX = 108;                 /* clear of the picker side rail */
-      availW = LW - availX - 6;
+      availX = ins.l + pickerEl.offsetWidth + 8;
+      availW = LW - availX - ins.r - 56;
+      availH = LH - ins.t - ins.b;
     } else {
-      availH = LH - availY - 118;  /* picker bar + page indicator below */
+      availX = ins.l;
+      availW = LW - ins.l - ins.r - 56;
+      availH = LH - ins.t - pickerEl.offsetHeight - 34;
     }
     availW = Math.max(220, availW);
     availH = Math.max(170, availH);
@@ -4004,6 +4154,7 @@
   window.addEventListener("focus", scheduleFit);
   if(window.visualViewport){
     window.visualViewport.addEventListener("resize", scheduleFit);
+    window.visualViewport.addEventListener("scroll", scheduleFit);
   }
   if(window.ResizeObserver){
     var fitObserver = new ResizeObserver(function(){ fitBook(); });
